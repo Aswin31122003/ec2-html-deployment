@@ -1,0 +1,39 @@
+FROM nginx:alpine
+COPY index.html /usr/share/nginx/html/index.html
+EXPOSE 80
+pipeline {
+    agent any
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                echo 'Getting latest code from GitHub'
+                checkout scm
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                echo 'Building Docker image'
+                sh 'docker build -t my-cicd-website:latest .'
+            }
+        }
+
+        stage('Deploy Website') {
+            steps {
+                echo 'Deploying updated website'
+
+                sh '''
+                    docker stop my-cicd-container || true
+                    docker rm my-cicd-container || true
+
+                    docker run -d \
+                    --name my-cicd-container \
+                    -p 80:80 \
+                    my-cicd-website:latest
+                '''
+            }
+        }
+    }
+}
